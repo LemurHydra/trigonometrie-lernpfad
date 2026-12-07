@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
-import { chapters, chapterOf, quiz, sections } from './content';
+import { chapters, quiz, sections } from './content';
 import { ProgressProvider, useProgress } from './lib/progress';
 import { Inline } from './components/Prose';
 import { Quiz } from './components/Quiz';
@@ -45,27 +45,33 @@ function BrandMark() {
 }
 
 function AppShell() {
-  const [route, setRoute] = useState(() => window.location.hash.replace(/^#/, '') || 'start');
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [activeId, setActiveId] = useState('');
+  const [activeChapterId, setActiveChapterId] = useState('');
   const { answers, reset } = useProgress();
-
-  useEffect(() => {
-    const onHashChange = () => {
-      setRoute(window.location.hash.replace(/^#/, '') || 'start');
-      setMenuOpen(false);
-      window.scrollTo({ top: 0, behavior: 'auto' });
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
 
   useEffect(() => {
     const update = () => {
       const doc = document.documentElement;
       const max = doc.scrollHeight - doc.clientHeight;
       setScrollProgress(max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) : 0);
+
+      let current = '';
+      for (const section of sections) {
+        const element = document.getElementById(section.id);
+        if (element && element.getBoundingClientRect().top <= 160) current = section.id;
+      }
+      setActiveId(current);
+
+      let currentChapter = '';
+      for (const chapter of chapters) {
+        const element = document.getElementById(`kapitel-${chapter.id}`);
+        if (element && element.getBoundingClientRect().top <= 160) currentChapter = chapter.id;
+      }
+      setActiveChapterId(currentChapter);
     };
+
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
@@ -73,15 +79,21 @@ function AppShell() {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [route]);
+  }, []);
 
-  const current = sections.find((section) => section.id === route) ?? null;
-  const chapter = current ? chapterOf(current) : null;
-  const currentIndex = current ? sections.indexOf(current) : -1;
-  const previous = currentIndex > 0 ? sections[currentIndex - 1] : null;
-  const next =
-    currentIndex >= 0 && currentIndex < sections.length - 1 ? sections[currentIndex + 1] : null;
-  const questions = current ? (quiz[current.id] ?? []) : [];
+  useEffect(() => {
+    const onHashChange = () => setMenuOpen(false);
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    const id = window.location.hash.replace(/^#/, '');
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    requestAnimationFrame(() => target.scrollIntoView());
+  }, []);
 
   const totalQuestions = useMemo(
     () => Object.values(quiz).reduce((sum, list) => sum + list.length, 0),
@@ -96,25 +108,21 @@ function AppShell() {
   );
   const percent = totalQuestions === 0 ? 0 : Math.round((solved / totalQuestions) * 100);
 
-  useEffect(() => {
-    document.title = current
-      ? `${current.title} – Trigonometrie`
-      : 'Trigonometrie – Vom Kreis zur Welle';
-  }, [current]);
-
-  const SectionContent = current ? RENDERERS[current.id] : null;
-
   const handleReset = () => {
     if (window.confirm('Allen gespeicherten Fortschritt zurücksetzen?')) {
       reset();
     }
   };
 
-  const scrollToQuiz = () => {
-    document.getElementById('quiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const scrollToExercises = () => {
+    const target =
+      (activeId ? document.getElementById(`quiz-${activeId}`) : null) ??
+      document.getElementById(`quiz-${sections[0].id}`);
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const closeMenu = () => setMenuOpen(false);
+  const activeChapter = chapters.find((chapter) => chapter.id === activeChapterId);
 
   return (
     <>
@@ -129,35 +137,25 @@ function AppShell() {
             <span>Trigonometrie</span>
           </a>
 
-          <nav className="nav" aria-label="Abschnitte">
-            <a
-              href="#start"
-              className={!current ? 'is-active' : undefined}
-              aria-current={!current ? 'page' : undefined}
-            >
+          <nav className="nav" aria-label="Kapitel">
+            <a href="#start" className={activeId ? undefined : 'is-active'}>
               Start
             </a>
-            {sections.map((section) => (
+            {chapters.map((chapter) => (
               <a
-                key={section.id}
-                href={`#${section.id}`}
-                className={current?.id === section.id ? 'is-active' : undefined}
-                aria-current={current?.id === section.id ? 'page' : undefined}
+                key={chapter.id}
+                href={`#kapitel-${chapter.id}`}
+                className={activeChapter?.id === chapter.id ? 'is-active' : undefined}
+                aria-current={activeChapter?.id === chapter.id ? 'true' : undefined}
               >
-                {section.title}
+                {chapter.title}
               </a>
             ))}
           </nav>
 
-          {current && questions.length > 0 ? (
-            <button type="button" className="nav-cta" onClick={scrollToQuiz}>
-              Aufgaben
-            </button>
-          ) : (
-            <a className="nav-cta" href={`#${sections[0].id}`} onClick={closeMenu}>
-              Loslegen
-            </a>
-          )}
+          <button type="button" className="nav-cta" onClick={scrollToExercises}>
+            Aufgaben
+          </button>
 
           <div className="mast-progress">
             <span>
@@ -186,7 +184,7 @@ function AppShell() {
                 <p>Start</p>
                 <a
                   href="#start"
-                  className={!current ? 'is-active' : undefined}
+                  className={activeId ? undefined : 'is-active'}
                   onClick={closeMenu}
                 >
                   Der rote Faden
@@ -201,7 +199,7 @@ function AppShell() {
                     <a
                       key={section.id}
                       href={`#${section.id}`}
-                      className={current?.id === section.id ? 'is-active' : undefined}
+                      className={activeId === section.id ? 'is-active' : undefined}
                       onClick={closeMenu}
                     >
                       {section.title}
@@ -215,57 +213,63 @@ function AppShell() {
       </header>
 
       <main>
-        {current && chapter && SectionContent ? (
-          <article className="chapter">
+        <Overview />
+
+        {chapters.map((chapter) => (
+          <section
+            className="chapter-group"
+            id={`kapitel-${chapter.id}`}
+            key={chapter.id}
+            aria-labelledby={`kapitel-${chapter.id}-titel`}
+          >
             <div className="wrap">
-              <header className="chapter-head">
+              <header className="chapter-head chapter-band">
                 <span className="chapter-num" aria-hidden="true">
                   {chapter.number.padStart(2, '0')}
                 </span>
                 <div className="chapter-title">
-                  <p className="chapter-kicker">
-                    Kapitel {chapter.number} · {chapter.title}
-                  </p>
-                  <h1>{current.title}</h1>
+                  <p className="chapter-kicker">Kapitel {chapter.number}</p>
+                  <h2 id={`kapitel-${chapter.id}-titel`}>{chapter.title}</h2>
+                  <p className="chapter-blurb">{chapter.blurb}</p>
+                  <p className="chapter-topics">{chapter.topics.join(' · ')}</p>
                 </div>
               </header>
-
-              <div className="chapter-body">
-                <p className="lede">
-                  <Inline text={current.lede} />
-                </p>
-
-                <SectionContent />
-
-                {questions.length > 0 && <Quiz questions={questions} />}
-
-                <nav className="pager" aria-label="Abschnitt wechseln">
-                  {previous ? (
-                    <a className="pager__link" href={`#${previous.id}`}>
-                      <span className="pager__dir">← Zurück</span>
-                      <span className="pager__title">{previous.title}</span>
-                    </a>
-                  ) : (
-                    <a className="pager__link" href="#start">
-                      <span className="pager__dir">← Zurück</span>
-                      <span className="pager__title">Der rote Faden</span>
-                    </a>
-                  )}
-                  {next ? (
-                    <a className="pager__link pager__link--next" href={`#${next.id}`}>
-                      <span className="pager__dir">Weiter →</span>
-                      <span className="pager__title">{next.title}</span>
-                    </a>
-                  ) : (
-                    <span className="pager__ghost" />
-                  )}
-                </nav>
-              </div>
             </div>
-          </article>
-        ) : (
-          <Overview />
-        )}
+
+            {chapter.sections.map((section, index) => {
+              const SectionContent = RENDERERS[section.id];
+              const questions = quiz[section.id] ?? [];
+
+              return (
+                <article className="chapter chapter--section" id={section.id} key={section.id}>
+                  <div className="wrap">
+                    <header className="section-head">
+                      <span className="section-num" aria-hidden="true">
+                        {chapter.number}.{index + 1}
+                      </span>
+                      <div className="section-title">
+                        <p className="chapter-kicker">{chapter.title}</p>
+                        <h3>{section.title}</h3>
+                      </div>
+                    </header>
+
+                    <div className="chapter-body">
+                      <p className="lede">
+                        <Inline text={section.lede} />
+                      </p>
+
+                      {SectionContent ? <SectionContent /> : null}
+
+                      {questions.length > 0 && (
+                        <Quiz id={`quiz-${section.id}`} questions={questions} />
+                      )}
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+        ))}
       </main>
 
       <footer className="site-footer">

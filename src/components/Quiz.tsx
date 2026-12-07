@@ -4,12 +4,12 @@ import { Inline } from './Prose';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
-export function Quiz({ questions }: { questions: Question[] }) {
+export function Quiz({ id, questions }: { id: string; questions: Question[] }) {
   const { answers, record } = useProgress();
   const solved = questions.filter((question) => answers[question.id]?.correct).length;
 
   return (
-    <section className="quiz" id="quiz" aria-label="Aufgaben zum Abschnitt">
+    <section className="quiz" id={id} aria-label="Aufgaben zum Abschnitt">
       <div className="quiz__head">
         <h2>Teste dich</h2>
         <span className="quiz__count">

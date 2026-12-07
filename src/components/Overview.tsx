@@ -112,7 +112,7 @@ export function Overview() {
 
   return (
     <>
-      <section className="hero">
+      <section className="hero" id="start">
         <div className="wrap hero-grid">
           <div className="hero-copy">
             <p className="hero-kicker">
