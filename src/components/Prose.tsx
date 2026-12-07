@@ -34,7 +34,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
       return <Tex key={key} tex={part.slice(1, -1)} />;
     }
     if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={key}>{part.slice(2, -2)}</strong>;
+      return <strong key={key}>{renderInline(part.slice(2, -2), key)}</strong>;
     }
     if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) {
       return <code key={key}>{part.slice(1, -1)}</code>;
