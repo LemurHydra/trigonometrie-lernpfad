@@ -9,7 +9,7 @@ export function Quiz({ questions }: { questions: Question[] }) {
   const solved = questions.filter((question) => answers[question.id]?.correct).length;
 
   return (
-    <section className="quiz" aria-label="Aufgaben zum Abschnitt">
+    <section className="quiz" id="quiz" aria-label="Aufgaben zum Abschnitt">
       <div className="quiz__head">
         <h2>Teste dich</h2>
         <span className="quiz__count">

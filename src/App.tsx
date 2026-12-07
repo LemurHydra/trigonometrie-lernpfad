@@ -30,41 +30,57 @@ const RENDERERS: Record<string, () => ReactElement> = {
 
 function BrandMark() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.9"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M2 16c2.5 0 2.5-9 5-9s2.5 9 5 9 2.5-9 5-9 2.5 9 5 9" />
+    <svg className="brand-mark" viewBox="0 0 32 24" fill="none" aria-hidden="true">
+      <circle cx="9" cy="12" r="7" stroke="currentColor" strokeWidth="1.4" />
+      <line x1="9" y1="12" x2="24" y2="12" stroke="currentColor" strokeWidth="1.4" />
+      <path
+        d="M16 12c2.6 0 2.6-6 5.2-6s2.6 6 5.2 6"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+      />
+      <circle cx="9" cy="12" r="1.5" fill="currentColor" />
     </svg>
   );
 }
 
 function AppShell() {
   const [route, setRoute] = useState(() => window.location.hash.replace(/^#/, '') || 'start');
-  const [navOpen, setNavOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const { answers, reset } = useProgress();
 
   useEffect(() => {
     const onHashChange = () => {
       setRoute(window.location.hash.replace(/^#/, '') || 'start');
-      setNavOpen(false);
+      setMenuOpen(false);
       window.scrollTo({ top: 0, behavior: 'auto' });
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
+  useEffect(() => {
+    const update = () => {
+      const doc = document.documentElement;
+      const max = doc.scrollHeight - doc.clientHeight;
+      setScrollProgress(max > 0 ? Math.min(100, (doc.scrollTop / max) * 100) : 0);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [route]);
+
   const current = sections.find((section) => section.id === route) ?? null;
   const chapter = current ? chapterOf(current) : null;
   const currentIndex = current ? sections.indexOf(current) : -1;
   const previous = currentIndex > 0 ? sections[currentIndex - 1] : null;
-  const next = currentIndex >= 0 && currentIndex < sections.length - 1 ? sections[currentIndex + 1] : null;
+  const next =
+    currentIndex >= 0 && currentIndex < sections.length - 1 ? sections[currentIndex + 1] : null;
   const questions = current ? (quiz[current.id] ?? []) : [];
 
   const totalQuestions = useMemo(
@@ -80,14 +96,6 @@ function AppShell() {
   );
   const percent = totalQuestions === 0 ? 0 : Math.round((solved / totalQuestions) * 100);
 
-  const doneBySection = useMemo(() => {
-    const result: Record<string, boolean> = {};
-    for (const [sectionId, list] of Object.entries(quiz)) {
-      result[sectionId] = list.every((question) => answers[question.id]?.correct);
-    }
-    return result;
-  }, [answers]);
-
   useEffect(() => {
     document.title = current
       ? `${current.title} – Trigonometrie`
@@ -102,126 +110,130 @@ function AppShell() {
     }
   };
 
+  const scrollToQuiz = () => {
+    document.getElementById('quiz')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const closeMenu = () => setMenuOpen(false);
+
   return (
     <>
-      <div className="shell">
-        <aside className="sidebar" id="sidebar" data-open={navOpen}>
-          <a className="brand" href="#start">
-            <span className="brand__mark">
-              <BrandMark />
-            </span>
-            <span>
-              <span className="brand__name">Trigonometrie</span>
-              <span className="brand__sub">Vom Kreis zur Welle</span>
-            </span>
+      <div className="scroll-line" aria-hidden="true">
+        <span style={{ width: `${scrollProgress}%` }} />
+      </div>
+
+      <header className="masthead">
+        <div className="wrap masthead-inner">
+          <a className="brand" href="#start" onClick={closeMenu}>
+            <BrandMark />
+            <span>Trigonometrie</span>
           </a>
 
-          <div className="sidebar__progress">
-            <div className="sidebar__progress-top">
-              <span>Aufgaben gelöst</span>
-              <b>
-                {solved} / {totalQuestions}
-              </b>
-            </div>
-            <div className="bar">
-              <span style={{ width: `${percent}%` }} />
-            </div>
-          </div>
-
-          <nav className="nav" aria-label="Kapitel und Abschnitte">
-            <div className="nav__chapter">
-              <div className="nav__label">Start</div>
+          <nav className="nav" aria-label="Abschnitte">
+            <a
+              href="#start"
+              className={!current ? 'is-active' : undefined}
+              aria-current={!current ? 'page' : undefined}
+            >
+              Start
+            </a>
+            {sections.map((section) => (
               <a
-                className="nav-item"
-                href="#start"
-                data-active={!current}
-                onClick={() => setNavOpen(false)}
+                key={section.id}
+                href={`#${section.id}`}
+                className={current?.id === section.id ? 'is-active' : undefined}
+                aria-current={current?.id === section.id ? 'page' : undefined}
               >
-                <span className="nav-item__dot" aria-hidden="true" />
-                <span>Der rote Faden</span>
+                {section.title}
               </a>
-            </div>
-
-            {chapters.map((item) => (
-              <div className="nav__chapter" key={item.id}>
-                <div className="nav__label">
-                  <span className="nav__num">{item.number}</span>
-                  {item.title}
-                </div>
-                {item.sections.map((section) => (
-                  <a
-                    className="nav-item"
-                    key={section.id}
-                    href={`#${section.id}`}
-                    data-active={current?.id === section.id}
-                    data-done={Boolean(doneBySection[section.id])}
-                    onClick={() => setNavOpen(false)}
-                  >
-                    <span className="nav-item__dot" aria-hidden="true" />
-                    <span>{section.title}</span>
-                  </a>
-                ))}
-              </div>
             ))}
           </nav>
 
-          <div className="sidebar__foot">
-            <p className="sidebar__hint">
-              Fortschritt bleibt lokal in deinem Browser gespeichert – ohne Konto,
-              ohne Anmeldung.
-            </p>
-            <button type="button" className="sidebar__reset" onClick={handleReset}>
-              Fortschritt zurücksetzen
+          {current && questions.length > 0 ? (
+            <button type="button" className="nav-cta" onClick={scrollToQuiz}>
+              Aufgaben
             </button>
+          ) : (
+            <a className="nav-cta" href={`#${sections[0].id}`} onClick={closeMenu}>
+              Loslegen
+            </a>
+          )}
+
+          <div className="mast-progress">
+            <span>
+              {solved}/{totalQuestions}
+            </span>
+            <span className="mast-progress__bar" aria-hidden="true">
+              <i style={{ width: `${percent}%` }} />
+            </span>
           </div>
-        </aside>
 
-        <div className="main">
-          <header className="topbar">
-            <button
-              type="button"
-              className="topbar__menu"
-              aria-expanded={navOpen}
-              aria-controls="sidebar"
-              onClick={() => setNavOpen((value) => !value)}
-            >
-              <span aria-hidden="true">☰</span> Menü
-            </button>
+          <button
+            type="button"
+            className="chapter-menu"
+            aria-expanded={menuOpen}
+            aria-controls="chapter-menu-panel"
+            onClick={() => setMenuOpen((value) => !value)}
+          >
+            Kapitel
+          </button>
+        </div>
 
-            <span className="topbar__crumb">
-              {current && chapter ? (
-                <>
-                  Kapitel <b>{chapter.number}</b> · {chapter.title}
-                </>
-              ) : (
-                <>
-                  Lernpfad · <b>Überblick</b>
-                </>
-              )}
-            </span>
-
-            <span className="topbar__spacer" />
-
-            <span className="topbar__streak">
-              {solved} / {totalQuestions} Aufgaben
-            </span>
-            <span className="topbar__bar" aria-hidden="true">
-              <span style={{ width: `${percent}%` }} />
-            </span>
-          </header>
-
-          <main className="page">
-            {current && chapter && SectionContent ? (
-              <>
-                <header className="sec-head">
-                  <span className="eyebrow">
-                    Kapitel {chapter.number} · {chapter.title}
-                  </span>
-                  <h1>{current.title}</h1>
-                  <p className="lede">
-                    <Inline text={current.lede} />
+        {menuOpen && (
+          <div className="chapter-menu-panel" id="chapter-menu-panel">
+            <div className="wrap">
+              <div className="menu-group">
+                <p>Start</p>
+                <a
+                  href="#start"
+                  className={!current ? 'is-active' : undefined}
+                  onClick={closeMenu}
+                >
+                  Der rote Faden
+                </a>
+              </div>
+              {chapters.map((item) => (
+                <div className="menu-group" key={item.id}>
+                  <p>
+                    {item.number.padStart(2, '0')} · {item.title}
                   </p>
-                </header>
+                  {item.sections.map((section) => (
+                    <a
+                      key={section.id}
+                      href={`#${section.id}`}
+                      className={current?.id === section.id ? 'is-active' : undefined}
+                      onClick={closeMenu}
+                    >
+                      {section.title}
+                    </a>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </header>
+
+      <main>
+        {current && chapter && SectionContent ? (
+          <article className="chapter">
+            <div className="wrap">
+              <header className="chapter-head">
+                <span className="chapter-num" aria-hidden="true">
+                  {chapter.number.padStart(2, '0')}
+                </span>
+                <div className="chapter-title">
+                  <p className="chapter-kicker">
+                    Kapitel {chapter.number} · {chapter.title}
+                  </p>
+                  <h1>{current.title}</h1>
+                </div>
+              </header>
+
+              <div className="chapter-body">
+                <p className="lede">
+                  <Inline text={current.lede} />
+                </p>
 
                 <SectionContent />
 
@@ -248,31 +260,38 @@ function AppShell() {
                     <span className="pager__ghost" />
                   )}
                 </nav>
+              </div>
+            </div>
+          </article>
+        ) : (
+          <Overview />
+        )}
+      </main>
 
-                <footer className="pagefoot">
-                  <span>Trigonometrie · ein interaktiver Lernpfad</span>
-                  <span>Formeln gesetzt mit KaTeX</span>
-                </footer>
-              </>
-            ) : (
-              <>
-                <Overview />
-                <footer className="pagefoot">
-                  <span>Trigonometrie · ein interaktiver Lernpfad</span>
-                  <span>4 Kapitel · {sections.length} Abschnitte</span>
-                </footer>
-              </>
+      <footer className="site-footer">
+        <div className="wrap footer-grid">
+          <div>
+            <p className="footer-brand">Trigonometrie</p>
+            <p className="footer-note">
+              Ein Lernheft vom Kreis bis zur Welle. Der Fortschritt bleibt lokal in deinem
+              Browser, ohne Konto.
+            </p>
+          </div>
+          <div className="footer-side">
+            <p className="footer-meta">
+              {solved} von {totalQuestions} Aufgaben richtig
+            </p>
+            {solved > 0 && (
+              <button type="button" className="footer-top" onClick={handleReset}>
+                Fortschritt zurücksetzen
+              </button>
             )}
-          </main>
+            <a className="footer-top" href="#start">
+              Nach oben ↑
+            </a>
+          </div>
         </div>
-      </div>
-
-      <div
-        className="backdrop"
-        data-open={navOpen}
-        aria-hidden="true"
-        onClick={() => setNavOpen(false)}
-      />
+      </footer>
     </>
   );
 }

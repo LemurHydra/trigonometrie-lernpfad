@@ -115,10 +115,18 @@ export function Prose({ text }: { text: string }) {
         buffer.push(lines[index].replace(/^>\s?/, ''));
         index += 1;
       }
-      const gold = buffer[0]?.startsWith('[!] ');
-      const content = gold ? buffer[0].slice(4) + ' ' + buffer.slice(1).join(' ') : buffer.join(' ');
+      const warn = buffer[0]?.startsWith('[!] ');
+      let content = warn
+        ? buffer[0].slice(4) + ' ' + buffer.slice(1).join(' ')
+        : buffer.join(' ');
+      let label = warn ? 'Stolperfalle' : 'Hinweis';
+      if (content.startsWith('**Merke.**')) {
+        content = content.slice('**Merke.**'.length).trim();
+        label = 'Merke';
+      }
       blocks.push(
-        <div className={`callout${gold ? ' callout--gold' : ''}`} key={key}>
+        <div className={`callout${warn ? ' callout--warn' : ''}`} key={key}>
+          <strong className="callout__label">{label}</strong>
           <p>{renderInline(content, `callout-${key}`)}</p>
         </div>,
       );

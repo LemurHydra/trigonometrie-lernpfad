@@ -2,100 +2,102 @@ import { chapters, quiz, sections } from '../content';
 import { useProgress } from '../lib/progress';
 
 function HeroArt() {
+  const cx = 118;
+  const cy = 168;
+  const radius = 84;
+  const angle = 40;
+  const rad = (angle * Math.PI) / 180;
+  const px = cx + radius * Math.cos(rad);
+  const py = cy - radius * Math.sin(rad);
+
   let wave = '';
   for (let i = 0; i <= 120; i += 1) {
-    const x = 252 + i * 2;
-    const y = 168 - 58 * Math.sin(((x - 252) / 236) * Math.PI * 2 * 1.25);
+    const x = 258 + i * 1.95;
+    const y = 168 - 58 * Math.sin(((x - 258) / 236) * Math.PI * 2 * 1.15);
     wave += `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)} `;
   }
 
-  const circleX = 118;
-  const circleY = 158;
-  const radius = 82;
-  const angle = 38;
-  const rad = (angle * Math.PI) / 180;
-  const px = circleX + radius * Math.cos(rad);
-  const py = circleY - radius * Math.sin(rad);
+  let arc = '';
+  for (let i = 0; i <= 20; i += 1) {
+    const a = (angle * i) / 20;
+    const r = (a * Math.PI) / 180;
+    arc += `${i === 0 ? 'M' : 'L'}${(cx + 34 * Math.cos(r)).toFixed(1)} ${(
+      cy -
+      34 * Math.sin(r)
+    ).toFixed(1)} `;
+  }
 
   return (
-    <svg viewBox="0 0 520 340" role="img" aria-label="Einheitskreis und Sinuswelle">
-      <rect x="8" y="12" width="504" height="316" rx="24" fill="#fffdf8" stroke="#ded8c8" />
-      <g opacity="0.55">
-        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-          <line
-            key={i}
-            x1={40 + i * 72}
-            y1={44}
-            x2={40 + i * 72}
-            y2={300}
-            stroke="#eee8d9"
-            strokeWidth={1}
-          />
+    <svg viewBox="0 0 520 340" role="img" aria-label="Einheitskreis und Sinuswelle an der Tafel">
+      <g className="chalk-grid">
+        {[60, 96, 132, 168, 204, 240, 276].map((y) => (
+          <line key={`h-${y}`} x1="22" y1={y} x2="498" y2={y} />
         ))}
-        {[0, 1, 2, 3, 4, 5].map((i) => (
-          <line
-            key={`h-${i}`}
-            x1={30}
-            y1={56 + i * 48}
-            x2={492}
-            y2={56 + i * 48}
-            stroke="#eee8d9"
-            strokeWidth={1}
-          />
+        {[46, 82, 118, 154, 190, 226, 262, 298, 334, 370, 406, 442, 478].map((x) => (
+          <line key={`v-${x}`} x1={x} y1="26" x2={x} y2="310" />
         ))}
       </g>
 
       {/* Einheitskreis */}
-      <circle cx={circleX} cy={circleY} r={radius} fill="rgba(255,255,255,0.7)" stroke="#3a4945" strokeWidth={1.6} />
-      <line x1={circleX - radius - 18} y1={circleY} x2={circleX + radius + 16} y2={circleY} stroke="#c7c0ab" strokeWidth={1} />
-      <line x1={circleX} y1={circleY - radius - 16} x2={circleX} y2={circleY + radius + 16} stroke="#c7c0ab" strokeWidth={1} />
-      <line x1={circleX} y1={circleY} x2={px} y2={py} stroke="#0f766e" strokeWidth={2.2} />
-      <line x1={circleX} y1={circleY} x2={px} y2={circleY} stroke="#b45309" strokeWidth={5} strokeLinecap="round" />
-      <line x1={circleX} y1={circleY} x2={circleX} y2={py} stroke="#6d28d9" strokeWidth={5} strokeLinecap="round" />
-      <line x1={px} y1={py} x2={px} y2={circleY} stroke="#9d9682" strokeWidth={1} strokeDasharray="4 4" />
-      <line x1={px} y1={py} x2={circleX} y2={py} stroke="#9d9682" strokeWidth={1} strokeDasharray="4 4" />
-      <circle cx={px} cy={py} r={5} fill="#0f766e" />
-      <circle cx={px} cy={py} r={2} fill="#fff" />
-      <text x={circleX + 10} y={circleY - radius + 6} fill="#6d7a74" fontSize="10" fontFamily="monospace">
-        r = 1
+      <circle className="chalk-circle" cx={cx} cy={cy} r={radius} />
+      <line className="chalk-axis" x1={cx - radius - 20} y1={cy} x2={cx + radius + 20} y2={cy} />
+      <line className="chalk-axis" x1={cx} y1={cy - radius - 20} x2={cx} y2={cy + radius + 20} />
+
+      <path d={arc.trim()} fill="none" stroke="rgba(233,199,102,0.7)" strokeWidth="2" />
+
+      <line className="chalk-radius" x1={cx} y1={cy} x2={px} y2={py} />
+      <line className="chalk-cos" x1={cx} y1={cy} x2={px} y2={cy} />
+      <line className="chalk-sin" x1={cx} y1={cy} x2={cx} y2={py} />
+      <line className="chalk-dash" x1={px} y1={py} x2={px} y2={cy} />
+      <line className="chalk-dash" x1={px} y1={py} x2={cx} y2={py} />
+
+      <circle className="chalk-point" cx={px} cy={py} r="4.4" />
+      <circle cx={px} cy={py} r="1.7" fill="#14332c" />
+
+      <text x={cx - 4} y={cy - radius - 24} className="chalk-label" textAnchor="start">
+        Einheitskreis
       </text>
-      <text x={px + 9} y={py - 8} fill="#142220" fontSize="11" fontFamily="monospace">
-        P
-      </text>
-      <text x={circleX + 18} y={circleY - 16} fill="#0f766e" fontSize="14" fontFamily="monospace">
+      <text x={cx + 40} y={cy - 40} className="chalk-label chalk-label--gold">
         φ
       </text>
-      <text x={circleX - 6} y={circleY + radius + 34} fill="#6d7a74" fontSize="10" fontFamily="monospace" textAnchor="middle">
-        Kreis
+      <text x={px + 8} y={py - 8} className="chalk-label chalk-label--bright">
+        P
+      </text>
+      <text x={cx + radius * 0.55} y={cy + 16} className="chalk-label chalk-label--gold">
+        cos φ
+      </text>
+      <text
+        x={cx - 9}
+        y={cy - radius * 0.42}
+        className="chalk-label chalk-label--cyan"
+        textAnchor="end"
+      >
+        sin φ
+      </text>
+      <text x={cx + 10} y={cy + radius + 24} className="chalk-label">
+        r = 1
       </text>
 
-      {/* Sinuswelle */}
-      <line x1={252} y1={168} x2={492} y2={168} stroke="#c7c0ab" strokeWidth={1} />
-      <line x1={252} y1={80} x2={252} y2={256} stroke="#c7c0ab" strokeWidth={1} />
-      <path d={wave.trim()} fill="none" stroke="#0f766e" strokeWidth={2.6} strokeLinecap="round" />
-      <path
-        d="M 252 110 C 268 110, 276 92, 296 92 C 316 92, 324 110, 340 110"
-        fill="none"
-        stroke="#b45309"
-        strokeWidth={1.6}
-        strokeDasharray="4 4"
-        opacity={0.8}
-      />
-      <line x1={252} y1={226} x2={488} y2={226} stroke="#e0a878" strokeWidth={1.4} strokeDasharray="4 4" />
-      <text x={256} y={242} fill="#b45309" fontSize="9.5" fontFamily="monospace">
-        Amplitude
+      {/* Welle */}
+      <line className="chalk-axis" x1="252" y1="168" x2="502" y2="168" />
+      <line className="chalk-axis" x1="258" y1="78" x2="258" y2="258" />
+      <path className="chalk-wave--dim" d={wave.trim()} />
+      <path className="chalk-wave" d={wave.trim()} />
+      <line className="chalk-dash" x1="258" y1="110" x2="494" y2="110" />
+      <text x="494" y="104" className="chalk-label" textAnchor="end">
+        +1
       </text>
-      <text x={372} y={320} fill="#6d7a74" fontSize="10" fontFamily="monospace" textAnchor="middle">
-        Welle
-      </text>
-      <text x={488} y={160} fill="#6d7a74" fontSize="10" fontFamily="monospace" textAnchor="end">
-        360°
-      </text>
-      <text x={252} y={160} fill="#6d7a74" fontSize="10" fontFamily="monospace">
+      <text x="494" y="182" className="chalk-label" textAnchor="end">
         0°
       </text>
-      <text x={400} y={104} fill="#0f766e" fontSize="11" fontFamily="monospace">
-        sin φ
+      <text x="494" y="234" className="chalk-label" textAnchor="end">
+        −1
+      </text>
+      <text x="270" y="302" className="chalk-label">
+        Der Sinus als Welle über 0° bis 720°
+      </text>
+      <text x="386" y="92" className="chalk-label chalk-label--gold">
+        sin x
       </text>
     </svg>
   );
@@ -111,100 +113,109 @@ export function Overview() {
   return (
     <>
       <section className="hero">
-        <div>
-          <div className="hero__eyebrow">Mathematik · Lernpfad</div>
-          <h1>
-            Trigonometrie:
-            <br />
-            <em>vom Kreis</em> zur Welle.
-          </h1>
-          <p className="hero__lede">
-            Winkel, Dreiecke und schwingende Funktionen – Schritt für Schritt
-            aufgebaut. Vom ersten Berührpunkt am Kreis bis zur allgemeinen
-            Sinusfunktion mit allen Parametern.
-          </p>
-          <div className="hero__actions">
-            <a className="btn" href={`#${sections[0].id}`}>
-              Loslegen mit Kapitel 1
-              <span aria-hidden="true">→</span>
-            </a>
-            <a className="btn btn--ghost" href="#parameter">
-              Direkt zu den Parametern
-            </a>
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <p className="hero-kicker">
+              <span className="kicker-mark" aria-hidden="true" />
+              Mathematik · Lernheft
+            </p>
+            <h1>
+              Vom Kreis
+              <br />
+              zur Welle.
+            </h1>
+            <p className="hero-lede">
+              Trigonometrie als ein zusammenhängender Weg: erst Figuren am Kreis, dann
+              jedes beliebige Dreieck, danach der Einheitskreis – und am Ende die
+              Funktion, die Schwingungen beschreibt.
+            </p>
+            <div className="hero-actions">
+              <a className="btn btn-chalk" href={`#${sections[0].id}`}>
+                Mit Kapitel 1 beginnen
+                <span aria-hidden="true">→</span>
+              </a>
+              <a className="btn btn-ghost" href="#parameter">
+                Die Parameter der Welle
+              </a>
+            </div>
+            <p className="hero-foot">
+              {chapters.length} Kapitel, {sections.length} Abschnitte, {totalQuestions}{' '}
+              Aufgaben. Fortschritt bleibt auf diesem Gerät.
+              {solved > 0 ? ` Bereits ${solved} richtig.` : ''}
+            </p>
           </div>
-          <div className="hero__meta" style={{ marginTop: 18 }}>
-            <span className="pill">4 Kapitel</span>
-            <span className="pill">{sections.length} Abschnitte</span>
-            <span className="pill">{totalQuestions} Aufgaben</span>
-            <span className="pill">Interaktive Figuren</span>
-            {solved > 0 && (
-              <span className="pill">
-                {solved} / {totalQuestions} richtig
-              </span>
-            )}
-          </div>
-        </div>
-        <div className="hero__art">
-          <HeroArt />
+
+          <figure className="hero-figure">
+            <HeroArt />
+            <figcaption>
+              Ein Winkel, ein Punkt, zwei Koordinaten – und daraus die Welle.
+            </figcaption>
+          </figure>
         </div>
       </section>
 
-      <div className="sec-head" style={{ marginBottom: 4 }}>
-        <span className="eyebrow">Der rote Faden</span>
-        <h1 style={{ fontSize: 'clamp(1.7rem, 3.2vw, 2.3rem)', marginBottom: 8 }}>
-          Vier Kapitel, ein Bogen
-        </h1>
-        <p className="lede">
-          Zuerst rechnest du an Figuren, dann an beliebigen Dreiecken, danach am
-          Einheitskreis – und am Ende stehen die Wellenfunktionen. Jedes Kapitel
-          baut auf dem vorherigen auf.
-        </p>
-      </div>
+      <section className="pipeline-strip">
+        <div className="wrap">
+          <p className="pipeline-title">Der rote Faden dieses Hefts</p>
+          <ol className="pipeline">
+            {chapters.map((chapter, index) => (
+              <li key={chapter.id}>
+                <span className="pipe-num">{String(index + 1).padStart(2, '0')}</span>
+                <span className="pipe-label">{chapter.title}</span>
+                <span className="pipe-sub">{chapter.topics.slice(0, 2).join(', ')}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
 
-      <div className="roadmap">
-        {chapters.map((chapter) => (
-          <a
-            className="chapter-card"
-            key={chapter.id}
-            href={`#${chapter.sections[0].id}`}
-          >
-            <span className="chapter-card__num">Kapitel {chapter.number}</span>
-            <h3>{chapter.title}</h3>
-            <p>{chapter.blurb}</p>
-            <ul className="chapter-card__list">
-              {chapter.topics.map((topic) => (
-                <li key={topic}>{topic}</li>
-              ))}
-            </ul>
-            <span className="chapter-card__num" style={{ marginTop: 8 }}>
-              {chapter.sections.length} Abschnitte →
+      <article className="chapter">
+        <div className="wrap">
+          <header className="chapter-head">
+            <span className="chapter-num" aria-hidden="true">
+              00
             </span>
-          </a>
-        ))}
-      </div>
+            <div className="chapter-title">
+              <p className="chapter-kicker">Inhalt</p>
+              <h2>Vier Kapitel, ein Bogen</h2>
+            </div>
+          </header>
 
-      <div className="overview-note">
-        <div className="step">
-          <span className="step__num">01 · LESEN</span>
-          <h4>Verstehen</h4>
-          <p>Kurze Erklärungen, Formeln und durchgerechnete Beispiele – ohne Umwege.</p>
-        </div>
-        <div className="step">
-          <span className="step__num">02 · AUSPROBIEREN</span>
-          <h4>Sehen</h4>
-          <p>Regler ziehen und beobachten, wie sich Winkel, Seiten und Wellen verändern.</p>
-        </div>
-        <div className="step">
-          <span className="step__num">03 · TESTEN</span>
-          <h4>Prüfen</h4>
-          <p>Zwei Aufgaben pro Abschnitt mit sofortigem Feedback. Der Fortschritt bleibt gespeichert.</p>
-        </div>
-      </div>
+          <div className="chapter-body">
+            <p className="lede">
+              Jedes Kapitel baut auf dem vorherigen auf. Du kannst der Reihe nach lesen –
+              oder über die Kapitel direkt an die Stelle springen, die du brauchst.
+            </p>
 
-      <p className="hint" style={{ marginTop: 26 }}>
-        Tipp: Alles ist interaktiv. Die blauen Regler verändern die Figuren, die
-        Werte darunter rechnen sofort mit.
-      </p>
+            <ol className="toc">
+              {chapters.map((chapter) => (
+                <li key={chapter.id}>
+                  <a href={`#${chapter.sections[0].id}`}>
+                    <span className="toc-num" aria-hidden="true">
+                      {chapter.number}
+                    </span>
+                    <div>
+                      <h3>{chapter.title}</h3>
+                      <p>{chapter.blurb}</p>
+                      <p className="toc-topics">{chapter.topics.join(' · ')}</p>
+                    </div>
+                    <span className="toc-count">
+                      {chapter.sections.length} Abschnitte →
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+
+            <div className="overview-tip">
+              <strong>So arbeitest du mit dem Heft</strong>
+              Erst lesen, dann an der Tafel ziehen, bis der Zusammenhang sichtbar wird.
+              Am Ende jedes Abschnitts stehen zwei Aufgaben; die Antworten erscheinen
+              sofort. Der Fortschritt zählt oben im Kopf der Seite mit.
+            </div>
+          </div>
+        </div>
+      </article>
     </>
   );
 }
